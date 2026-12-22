@@ -3,26 +3,99 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:core="clr-namespace:HackerNews.Core;assembly=HackerNews.Core"
              x:Class="HackerNews.Maui.MainPage"
-             x:DataType="core:NewsViewModel">
+             x:DataType="core:NewsViewModel"
+             BackgroundColor="{AppThemeBinding Light=#F5F5F7, Dark=#1C1C1E}">
 
-   <CollectionView x:Name="NewsCollectionView" 
-                   ItemsSource="{Binding TopStoryCollection}" 
-                   SelectionMode="Single" 
-                   SelectionChanged="NewsCollectionView_OnSelectionChanged">
-       <CollectionView.ItemTemplate>
-           <DataTemplate x:DataType="core:StoryModel">
-            <Border Stroke="LightGray" StrokeThickness="1" Margin="5" Padding="10">
-                <VerticalStackLayout>
-                    <Label Text="{Binding Title}" 
-                        FontSize="18"
-                        FontAttributes="Bold" />
-                    <Label Text="{Binding CreatedAt, StringFormat='{0:MMM dd, yyyy h:mm tt}'}"
-                        FontSize="14"
-                        TextColor="Gray" />
+    <RefreshView IsRefreshing="{Binding IsRefreshing}"
+                 Command="{Binding RefreshCommand}"
+                 RefreshColor="{AppThemeBinding Light=#FF6600, Dark=#FF6600}">
+
+        <CollectionView x:Name="NewsCollectionView"
+                        ItemsSource="{Binding TopStoryCollection}"
+                        SelectionMode="None">
+
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical"
+                                   ItemSpacing="0"/>
+            </CollectionView.ItemsLayout>
+
+            <CollectionView.EmptyView>
+                <VerticalStackLayout VerticalOptions="Center"
+                                     HorizontalOptions="Center"
+                                     Spacing="8"
+                                     Padding="32">
+                    <Label Text="No stories yet"
+                           FontSize="20"
+                           FontAttributes="Bold"
+                           HorizontalTextAlignment="Center"/>
+                    <Label Text="Pull down to refresh"
+                           FontSize="14"
+                           TextColor="Gray"
+                           HorizontalTextAlignment="Center"/>
                 </VerticalStackLayout>
-            </Border>
-            </DataTemplate>
-       </CollectionView.ItemTemplate>
-   </CollectionView>
+            </CollectionView.EmptyView>
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="core:StoryModel">
+                    <Border StrokeThickness="0"
+                            StrokeShape="RoundRectangle 12"
+                            BackgroundColor="{AppThemeBinding Light=White, Dark=#2C2C2E}"
+                            Margin="12,6"
+                            Padding="0">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer
+                                Command="{Binding Source={RelativeSource AncestorType={x:Type core:NewsViewModel}}, Path=OpenStoryCommand}"
+                                CommandParameter="{Binding .}"/>
+                        </Border.GestureRecognizers>
+
+                        <Grid ColumnDefinitions="Auto,*"
+                              ColumnSpacing="12"
+                              Padding="12">
+
+                            <!-- Score badge -->
+                            <Border Grid.Column="0"
+                                    StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 8"
+                                    BackgroundColor="{AppThemeBinding Light=#FFF1E6, Dark=#3A2A1E}"
+                                    WidthRequest="44"
+                                    HeightRequest="44"
+                                    VerticalOptions="Center">
+                                <VerticalStackLayout VerticalOptions="Center"
+                                                     HorizontalOptions="Center"
+                                                     Spacing="0">
+                                    <Label Text="{Binding Score}"
+                                           FontSize="16"
+                                           FontAttributes="Bold"
+                                           TextColor="#FF6600"
+                                           HorizontalTextAlignment="Center"/>
+                                    <Label Text="pts"
+                                           FontSize="10"
+                                           TextColor="#FF6600"
+                                           HorizontalTextAlignment="Center"/>
+                                </VerticalStackLayout>
+                            </Border>
+
+                            <!-- Title + metadata -->
+                            <VerticalStackLayout Grid.Column="1"
+                                                 Spacing="4"
+                                                 VerticalOptions="Center">
+                                <Label Text="{Binding Title}"
+                                       FontSize="16"
+                                       FontAttributes="Bold"
+                                       LineBreakMode="TailTruncation"
+                                       MaxLines="2"/>
+                                <Label Text="{Binding CreatedAt, StringFormat='{0:MMM dd, yyyy · h:mm tt}'}"
+                                       FontSize="12"
+                                       TextColor="Gray"/>
+                            </VerticalStackLayout>
+
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+
+        </CollectionView>
+
+    </RefreshView>
 
 </ContentPage>

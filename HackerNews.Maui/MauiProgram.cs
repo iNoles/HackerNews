@@ -16,14 +16,17 @@ public static class MauiProgram
 				fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
 			});
 
-		// Register services from HackerNews.Core
-		builder.Services.AddSingleton<IFirebaseService, FirebaseService>();
+		// FirebaseService now depends on HttpClient — use IHttpClientFactory-backed registration.
+		builder.Services.AddHttpClient<IFirebaseService, FirebaseService>(client =>
+		{
+			client.BaseAddress = new Uri("https://hacker-news.firebaseio.com/v0/");
+			client.Timeout = TimeSpan.FromSeconds(15);
+		});
+
 		builder.Services.AddSingleton<NewsService>();
 		builder.Services.AddSingleton<IMainThreadDispatcher, MainThreadDispatcher>();
 		builder.Services.AddTransient<NewsViewModel>();
-
-		// Register ViewModel
-		builder.Services.AddTransient<NewsViewModel>();
+		builder.Services.AddSingleton<IBrowserService, MauiBrowserService>();
 
 #if DEBUG
 		builder.Logging.AddDebug();

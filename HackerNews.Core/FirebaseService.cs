@@ -1,22 +1,29 @@
 using System.Diagnostics.CodeAnalysis;
-using Firebase.Database;
-using Firebase.Database.Query;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.Extensions.Logging;
 
 namespace HackerNews.Core;
 
-[ExcludeFromCodeCoverage]
-public class FirebaseService(ILogger<FirebaseService> logger) : IFirebaseService
+public interface IFirebaseService
 {
-    private readonly FirebaseClient _client = new("https://hacker-news.firebaseio.com/v0/");
+    Task<string> GetTopStoriesJsonAsync();
+    Task<StoryModel> GetStoryAsync(string id);
+}
+
+[ExcludeFromCodeCoverage]
+public class FirebaseService(HttpClient http, ILogger<FirebaseService> logger) : IFirebaseService
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
 
     public async Task<string> GetTopStoriesJsonAsync()
     {
         try
         {
-            return await _client
-                .Child("topstories.json?print=pretty")
-                .OnceAsJsonAsync();
+            return await http.GetStringAsync("topstories.json").ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -25,19 +32,25 @@ public class FirebaseService(ILogger<FirebaseService> logger) : IFirebaseService
         }
     }
 
-    public async Task<StoryModel> GetStoryAsync(string topStoryId)
+    public async Task<StoryModel> GetStoryAsync(string id)
     {
         try
         {
-            return await _client
-                .Child("item")
-                .Child(topStoryId)
-                .Child(".json?print=pretty")
-                .OnceSingleAsync<StoryModel>();
+            var story = await http
+                .GetFromJsonAsync<StoryModel>($"item/{id}.json", JsonOptions)
+                .ConfigureAwait(false);
+
+            if (story is null)
+            {
+                logger.LogWarning("Story {StoryId} was not found in Firebase.", id);
+                throw new InvalidOperationException($"Story {id} was not found in Firebase.");
+            }
+
+            return story;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not InvalidOperationException)
         {
-            logger.LogError(ex, "Error fetching story with ID {TopStoryId} from Firebase.", topStoryId);
+            logger.LogError(ex, "Error fetching story {StoryId} from Firebase.", id);
             throw;
         }
     }
